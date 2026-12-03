@@ -1,0 +1,31 @@
+<div class="flex flex-col items-center justify-center px-6 py-12 text-center">
+    <div class="grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-400">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 10h16" />
+        </svg>
+    </div>
+
+    <h3 class="mt-4 text-base font-semibold text-slate-800">@Title</h3>
+
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <p class="mt-1 max-w-md text-sm text-slate-500">@Description</p>
+    }
+
+    @if (ChildContent is not null)
+    {
+        <div class="mt-4">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

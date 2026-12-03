@@ -1,0 +1,29 @@
+@if (!string.IsNullOrWhiteSpace(Message) || ChildContent is not null)
+{
+    <div class="@ContainerClass" role="@(Variant == "danger" ? "alert" : "status")">
+        @if (!string.IsNullOrWhiteSpace(Message))
+        {
+            <p class="text-sm font-medium">@Message</p>
+        }
+
+        @ChildContent
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Message { get; set; }
+
+    [Parameter]
+    public string Variant { get; set; } = "info";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string ContainerClass => Variant switch
+    {
+        "danger" => "rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800",
+        "success" => "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800",
+        _ => "rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800",
+    };
+}

@@ -1,0 +1,3 @@
+[mcp_servers.csharp-dev-tools]
+command = "C:\\Users\\septi\\.csharp-dev-tools\\bin\\csdt-mcp.cmd"
+args = []

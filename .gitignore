@@ -1,0 +1,39 @@
+## Build results
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+
+## Rider / Visual Studio
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+## Test results
+TestResults/
+coverage/
+*.coverage
+*.trx
+
+## Environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pfx
+*.key
+
+## Tooling
+node_modules/
+*.log
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Local database / uploads
+storage/
+backups/

@@ -1,0 +1,86 @@
+﻿<nav class="mt-2 flex-1 space-y-6 overflow-y-auto px-3 pb-6" aria-label="Navigasi utama">
+    <div>
+        <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Main</p>
+        <div class="mt-2 space-y-1">
+            <NavLink class="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                     ActiveClass="bg-slate-800 text-white"
+                     href=""
+                     Match="NavLinkMatch.All"
+                     @onclick="NotifyNavigate">
+                <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9.5Z" />
+                </svg>
+                Dashboard
+            </NavLink>
+        </div>
+    </div>
+
+    <div>
+        <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Work</p>
+        <div class="mt-2 space-y-1">
+            <NavLink class="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                     ActiveClass="bg-slate-800 text-white"
+                     href="/projects"
+                     Match="NavLinkMatch.All"
+                     @onclick="NotifyNavigate">
+                <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                </svg>
+                Projects
+            </NavLink>
+            <span class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400">
+                Tasks &amp; Kanban
+                <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Soon</span>
+            </span>
+            <span class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400">
+                Planner
+                <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Soon</span>
+            </span>
+        </div>
+    </div>
+
+    <div>
+        <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Organization</p>
+        <div class="mt-2 space-y-1">
+            <span class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400">
+                Team
+                <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Soon</span>
+            </span>
+            <span class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400">
+                Reports
+                <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Soon</span>
+            </span>
+        </div>
+    </div>
+
+    <AuthorizeView>
+        <Authorized Context="auth">
+            @if (auth.User.HasClaim("permission", "user.manage"))
+            {
+                <div>
+                    <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Administration</p>
+                    <div class="mt-2 space-y-1">
+                        <span class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400">
+                            Users
+                            <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Soon</span>
+                        </span>
+                        @if (auth.User.HasClaim("permission", "role.manage"))
+                        {
+                            <span class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400">
+                                Roles &amp; Permissions
+                                <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Soon</span>
+                            </span>
+                        }
+                    </div>
+                </div>
+            }
+        </Authorized>
+    </AuthorizeView>
+</nav>
+
+@code {
+    [Parameter]
+    public EventCallback OnNavigate { get; set; }
+
+    private Task NotifyNavigate() => OnNavigate.InvokeAsync();
+}

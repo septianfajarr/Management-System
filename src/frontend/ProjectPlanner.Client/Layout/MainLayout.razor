@@ -1,0 +1,128 @@
+﻿@inherits LayoutComponentBase
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<div class="min-h-screen bg-slate-100 lg:flex">
+    @if (_menuOpen)
+    {
+        <div class="fixed inset-0 z-30 bg-slate-950/60 lg:hidden"
+             aria-hidden="true"
+             @onclick="CloseMenu"></div>
+    }
+
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col bg-slate-900 transition-transform duration-200 lg:static lg:z-auto lg:w-64 lg:translate-x-0 @(_menuOpen ? "translate-x-0" : "-translate-x-full")">
+        <div class="flex h-16 flex-none items-center gap-3 border-b border-slate-800 px-5">
+            <span class="grid h-9 w-9 place-items-center rounded-lg bg-blue-600 text-sm font-bold text-white">PP</span>
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-white">Project Planner</p>
+                <p class="truncate text-xs text-slate-400">Internal Workspace</p>
+            </div>
+        </div>
+
+        <NavMenu OnNavigate="CloseMenu" />
+
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <div class="flex-none border-t border-slate-800 p-4">
+                    <div class="flex items-center gap-3">
+                        <span class="grid h-9 w-9 flex-none place-items-center rounded-full bg-slate-700 text-xs font-semibold uppercase text-white">
+                            @GetInitials(auth.User.Identity?.Name)
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-medium text-white">@auth.User.Identity?.Name</p>
+                            <p class="truncate text-xs text-slate-400">@GetRoleText(auth.User)</p>
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                            disabled="@_loggingOut"
+                            @onclick="LogoutAsync">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 16l4-4-4-4M19 12H9m3 7H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6" />
+                        </svg>
+                        @(_loggingOut ? "Signing out..." : "Sign out")
+                    </button>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+    </aside>
+
+    <div class="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header class="sticky top-0 z-20 flex h-16 flex-none items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+            <button type="button"
+                    class="grid h-10 w-10 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+                    aria-label="Open navigation"
+                    aria-expanded="@_menuOpen"
+                    @onclick="ToggleMenu">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+            </button>
+
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-slate-800">Project Planner</p>
+                <p class="hidden truncate text-xs text-slate-500 sm:block">Internal workspace</p>
+            </div>
+
+            <span class="hidden items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex">
+                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                Session active
+            </span>
+        </header>
+
+        <main class="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+            @Body
+        </main>
+    </div>
+</div>
+
+@code {
+    private bool _menuOpen;
+    private bool _loggingOut;
+
+    private void ToggleMenu() => _menuOpen = !_menuOpen;
+
+    private void CloseMenu() => _menuOpen = false;
+
+    private async Task LogoutAsync()
+    {
+        if (_loggingOut)
+        {
+            return;
+        }
+
+        _loggingOut = true;
+
+        try
+        {
+            await AuthService.LogoutAsync();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        finally
+        {
+            _loggingOut = false;
+        }
+    }
+
+    private static string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "?";
+        }
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        return parts.Length == 1
+            ? parts[0][..1]
+            : $"{parts[0][..1]}{parts[^1][..1]}";
+    }
+
+    private static string GetRoleText(System.Security.Claims.ClaimsPrincipal user)
+    {
+        var roles = user.FindAll("roles").Select(claim => claim.Value).ToList();
+
+        return roles.Count == 0 ? "No roles" : string.Join(", ", roles);
+    }
+}

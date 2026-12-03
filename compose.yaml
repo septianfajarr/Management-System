@@ -1,0 +1,109 @@
+name: projectplanner
+
+networks:
+  projectplanner-network:
+    name: projectplanner-network
+    driver: bridge
+
+volumes:
+  projectplanner-storage:
+    name: projectplanner-storage
+  projectplanner-backups:
+    name: projectplanner-backups
+  projectplanner-acme:
+    name: projectplanner-acme
+  projectplanner-certs:
+    name: projectplanner-certs
+
+secrets:
+  jwt_signing_key:
+    file: ${JWT_SIGNING_KEY_FILE:-./secrets/jwt_signing_key.txt}
+
+services:
+  nginx:
+    container_name: projectplanner-nginx
+    build:
+      context: .
+      dockerfile: deployment/docker/nginx.Dockerfile
+    image: projectplanner-nginx:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - projectplanner-acme:/var/www/acme
+      - projectplanner-certs:/etc/nginx/certs:ro
+    networks: [projectplanner-network]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  api:
+    container_name: projectplanner-api
+    build:
+      context: .
+      dockerfile: deployment/docker/api.Dockerfile
+    image: projectplanner-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=${POSTGRES_HOST:-postgres_db};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_DB:-db_data};Username=${APP_DB_USER:?set APP_DB_USER};Password=${APP_DB_PASSWORD:?set APP_DB_PASSWORD}"
+      Jwt__Issuer: ${JWT_ISSUER:-ProjectPlanner}
+      Jwt__Audience: ${JWT_AUDIENCE:-ProjectPlanner}
+      # Signing key diambil dari env (atau secret file di-mount; app memakai env).
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+      Jwt__AccessTokenLifetimeMinutes: "15"
+      Jwt__RefreshTokenLifetimeDays: "30"
+      Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN:-http://192.168.50.21}
+      ATTACHMENT_MAX_BYTES: "26214400"
+    volumes:
+      - projectplanner-storage:/app/storage
+    networks: [projectplanner-network]
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-5555}:8080"
+    expose: ["8080"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    secrets: [jwt_signing_key]
+
+  migrator:
+    container_name: projectplanner-migrator
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: deployment/docker/migrator.Dockerfile
+    image: projectplanner-migrator:${IMAGE_TAG:-latest}
+    environment:
+      ConnectionStrings__Default: "Host=${POSTGRES_HOST:-postgres_db};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_DB:-db_data};Username=${MIGRATOR_DB_USER:?set MIGRATOR_DB_USER};Password=${MIGRATOR_DB_PASSWORD:?set MIGRATOR_DB_PASSWORD}"
+    networks: [projectplanner-network]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  backup:
+    container_name: projectplanner-backup
+    profiles: ["tools"]
+    image: postgres:16-alpine
+    environment:
+      PGHOST: ${POSTGRES_HOST:-postgres_db}
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGDATABASE: ${POSTGRES_DB:-db_data}
+      PGUSER: ${BACKUP_DB_USER:?set BACKUP_DB_USER}
+      PGPASSWORD: ${BACKUP_DB_PASSWORD:?set BACKUP_DB_PASSWORD}
+    volumes:
+      - projectplanner-backups:/backups
+    networks: [projectplanner-network]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

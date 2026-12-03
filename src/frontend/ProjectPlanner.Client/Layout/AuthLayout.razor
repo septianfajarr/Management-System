@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+<div class="relative flex min-h-screen flex-col overflow-hidden bg-slate-950">
+    <div class="pointer-events-none absolute -top-40 left-1/2 h-96 w-[40rem] -translate-x-1/2 rounded-full bg-blue-600/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-48 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+
+    <main class="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
+        @Body
+    </main>
+
+    <footer class="relative pb-6 text-center text-xs text-slate-500">
+        ProjectPlanner &middot; Internal Workspace
+    </footer>
+</div>

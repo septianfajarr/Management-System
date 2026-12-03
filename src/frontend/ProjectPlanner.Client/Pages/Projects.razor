@@ -1,0 +1,329 @@
+@page "/projects"
+@attribute [Authorize]
+@inject ProjectService ProjectService
+@inject AuthSession Session
+
+<PageTitle>Projects — ProjectPlanner</PageTitle>
+
+<div class="space-y-6">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Projects</h1>
+            <p class="mt-1 text-sm text-slate-500">Workspace overview and status of the ProjectPlanner modules.</p>
+        </div>
+        @if (CanCreate)
+        {
+            <button type="button"
+                    class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled="@_saving"
+                    @onclick="ToggleCreateForm">
+                New Project
+            </button>
+        }
+    </header>
+
+    @if (_error is not null)
+    {
+        <div class="mb-5">
+            <Alert Variant="danger" Message="@_error" />
+        </div>
+    }
+
+    @if (_showForm)
+    {
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 class="text-sm font-semibold text-slate-800">@(_editing is null ? "New Project" : "Edit Project")</h2>
+
+            <EditForm Model="_form" OnValidSubmit="SubmitFormAsync" class="mt-4 space-y-4">
+                <DataAnnotationsValidator />
+
+                <div>
+                    <label for="project-name" class="mb-1.5 block text-sm font-medium text-slate-700">Name</label>
+                    <InputText id="project-name"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                               disabled="@_saving"
+                               @bind-Value="_form.Name" />
+                    <ValidationMessage For="() => _form.Name" class="mt-1.5 block text-sm text-red-600" />
+                </div>
+
+                <div>
+                    <label for="project-description" class="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
+                    <InputText id="project-description"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                               disabled="@_saving"
+                               @bind-Value="_form.Description" />
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="project-start-date" class="mb-1.5 block text-sm font-medium text-slate-700">Start date</label>
+                        <InputDate id="project-start-date"
+                                   class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                                   disabled="@_saving"
+                                   @bind-Value="_form.StartDate" />
+                    </div>
+                    <div>
+                        <label for="project-due-date" class="mb-1.5 block text-sm font-medium text-slate-700">Due date</label>
+                        <InputDate id="project-due-date"
+                                   class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                                   disabled="@_saving"
+                                   @bind-Value="_form.DueDate" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="project-priority" class="mb-1.5 block text-sm font-medium text-slate-700">Priority</label>
+                    <select id="project-priority"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                            disabled="@_saving"
+                            @bind="_form.Priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit"
+                            class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                            disabled="@_saving">
+                        @if (_saving)
+                        {
+                            <Spinner Class="h-4 w-4" Label="Saving project" />
+                            <span>Saving...</span>
+                        }
+                        else
+                        {
+                            <span>@(_editing is null ? "Create Project" : "Save Changes")</span>
+                        }
+                    </button>
+                    <button type="button"
+                            class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                            disabled="@_saving"
+                            @onclick="CancelEdit">
+                        Cancel
+                    </button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_loading)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500 shadow-sm">
+            <Spinner Class="h-4 w-4" Label="Loading projects" />
+            <span>Loading projects...</span>
+        </div>
+    }
+    else if (_projects is null || _projects.Items.Count == 0)
+    {
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <EmptyState Title="No projects yet"
+                        Description="Create your first project to start organizing work." />
+        </section>
+    }
+    else
+    {
+        <div class="grid gap-4">
+            @foreach (var project in _projects.Items)
+            {
+                <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-base font-semibold text-slate-900">@project.Name</p>
+                            <p class="mt-1 text-sm text-slate-500">@project.Status · Priority: @project.Priority</p>
+                            @if (project.DueDate is not null)
+                            {
+                                <p class="mt-1 text-xs text-slate-500">Due date: @project.DueDate</p>
+                            }
+                            @if (project.OwnerName is not null)
+                            {
+                                <p class="mt-1 text-xs text-slate-500">Owner: @project.OwnerName</p>
+                            }
+                        </div>
+                        @if (CanManage(project))
+                        {
+                            <div class="flex gap-2">
+                                <button type="button"
+                                        class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                                        @onclick="() => StartEdit(project)">
+                                    Edit
+                                </button>
+                                <button type="button"
+                                        class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                                        @onclick="() => ArchiveAsync(project)">
+                                    Archive
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private PagedResponse<ProjectSummaryResponse>? _projects;
+    private bool _loading;
+    private string? _error;
+    private bool _saving;
+    private bool _showForm;
+    private ProjectSummaryResponse? _editing;
+    private ProjectFormModel _form = new();
+
+    private bool CanCreate => Session.User?.Permissions.Contains("project.create") == true;
+
+    private bool CanManage(ProjectSummaryResponse project)
+        => project.Capabilities?.Contains("project.edit") == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _projects = await ProjectService.GetProjectsAsync(1, 50);
+        }
+        catch (ApiException exception)
+        {
+            _error = exception.Message;
+            _projects = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ToggleCreateForm()
+    {
+        _editing = null;
+        _form = new ProjectFormModel();
+        _showForm = true;
+        _error = null;
+    }
+
+    private void StartEdit(ProjectSummaryResponse project)
+    {
+        _editing = project;
+        _form = new ProjectFormModel
+        {
+            Name = project.Name,
+            Description = project.Description,
+            StartDate = project.StartDate,
+            DueDate = project.DueDate,
+            Priority = project.Priority,
+        };
+        _showForm = true;
+        _error = null;
+    }
+
+    private void CancelEdit()
+    {
+        _showForm = false;
+        _editing = null;
+        _error = null;
+    }
+
+    private async Task SubmitFormAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_form.Name))
+        {
+            _error = "Project name is required.";
+            return;
+        }
+
+        _saving = true;
+        _error = null;
+
+        try
+        {
+            if (_editing is null)
+            {
+                await ProjectService.CreateProjectAsync(new CreateProjectRequest
+                {
+                    Name = _form.Name.Trim(),
+                    Description = _form.Description?.Trim(),
+                    StartDate = _form.StartDate,
+                    DueDate = _form.DueDate,
+                    Priority = _form.Priority,
+                });
+            }
+            else
+            {
+                await ProjectService.UpdateProjectAsync(
+                    _editing.Id,
+                    new UpdateProjectRequest
+                    {
+                        Name = _form.Name.Trim(),
+                        Description = _form.Description?.Trim(),
+                        StartDate = _form.StartDate,
+                        DueDate = _form.DueDate,
+                        Priority = _form.Priority,
+                        Status = _editing.Status,
+                    });
+            }
+
+            _showForm = false;
+            _editing = null;
+            await LoadAsync();
+        }
+        catch (ApiException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task ArchiveAsync(ProjectSummaryResponse project)
+    {
+        _saving = true;
+        _error = null;
+
+        try
+        {
+            await ProjectService.ArchiveProjectAsync(project.Id);
+            await LoadAsync();
+        }
+        catch (ApiException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class ProjectFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Project name is required.")]
+        [System.ComponentModel.DataAnnotations.MaxLength(200, ErrorMessage = "Project name must not exceed 200 characters.")]
+        public string Name { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.MaxLength(1000, ErrorMessage = "Description must not exceed 1000 characters.")]
+        public string? Description { get; set; }
+
+        public DateOnly? StartDate { get; set; }
+
+        public DateOnly? DueDate { get; set; }
+
+        public string Priority { get; set; } = "Medium";
+    }
+}

@@ -1,0 +1,138 @@
+@page "/login"
+@layout AuthLayout
+@attribute [AllowAnonymous]
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Sign In — ProjectPlanner</PageTitle>
+
+<div class="w-full max-w-md">
+    <div class="mb-8 text-center">
+        <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-600 text-lg font-bold text-white shadow-lg shadow-blue-900/40">PP</span>
+        <h1 class="mt-5 text-2xl font-semibold tracking-tight text-white">Sign in to ProjectPlanner</h1>
+        <p class="mt-1 text-sm text-slate-400">Manage projects, tasks, and teams in one place.</p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:p-8">
+        @if (_error is not null)
+        {
+            <div class="mb-5">
+                <Alert Variant="danger" Message="@_error" />
+            </div>
+        }
+
+        <EditForm Model="_model" OnValidSubmit="SubmitAsync" class="space-y-5">
+            <DataAnnotationsValidator />
+
+            <div>
+                <label for="userId" class="mb-1.5 block text-sm font-medium text-slate-200">User ID</label>
+                <InputText id="userId"
+                           type="text"
+                           class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                           placeholder="0122.4656k"
+                           autocomplete="username"
+                           disabled="@_submitting"
+                           @bind-Value="_model.UserId" />
+                <ValidationMessage For="() => _model.UserId" class="mt-1.5 block text-sm text-red-400" />
+            </div>
+
+            <div>
+                <label for="password" class="mb-1.5 block text-sm font-medium text-slate-200">Password</label>
+                <InputText id="password"
+                           type="password"
+                           class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           disabled="@_submitting"
+                           @bind-Value="_model.Password" />
+                <ValidationMessage For="() => _model.Password" class="mt-1.5 block text-sm text-red-400" />
+            </div>
+
+            <button type="submit"
+                    class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled="@_submitting">
+                @if (_submitting)
+                {
+                    <Spinner Class="h-4 w-4" Label="Processing login" />
+                    <span>Processing...</span>
+                }
+                else
+                {
+                    <span>Sign In</span>
+                }
+            </button>
+        </EditForm>
+
+        <p class="mt-6 text-center text-xs leading-relaxed text-slate-500">
+            No public registration. Contact the Administrator to get an account.
+        </p>
+    </div>
+</div>
+
+@code {
+    private readonly LoginFormModel _model = new();
+    private bool _submitting;
+    private string? _error;
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(GetSafeReturnUrl(), replace: true);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_submitting)
+        {
+            return;
+        }
+
+        _error = null;
+        _submitting = true;
+
+        try
+        {
+            await AuthService.LoginAsync(_model.UserId.Trim(), _model.Password);
+            Navigation.NavigateTo(GetSafeReturnUrl(), replace: true);
+        }
+        catch (ApiException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private string GetSafeReturnUrl()
+    {
+        if (string.IsNullOrWhiteSpace(ReturnUrl)
+            || !ReturnUrl.StartsWith('/')
+            || ReturnUrl.StartsWith("//", StringComparison.Ordinal))
+        {
+            return "/";
+        }
+
+        return ReturnUrl;
+    }
+
+    private sealed class LoginFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "User ID is required.")]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^[A-Za-z0-9][A-Za-z0-9._-]+$", ErrorMessage = "Invalid User ID format.")]
+        public string UserId { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Password is required.")]
+        [System.ComponentModel.DataAnnotations.MinLength(8, ErrorMessage = "Password must be at least 8 characters.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}
