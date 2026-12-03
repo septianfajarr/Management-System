@@ -1,27 +1,32 @@
 # syntax=docker/dockerfile:1.7
-# Frontend Blazor WASM + Tailwind, lalu static di image Nginx.
-# Build context = repository root.
-
-FROM node:20-bookworm-slim AS css
-WORKDIR /src/src/frontend/ProjectPlanner.Client
-COPY src/frontend/ProjectPlanner.Client/package.json src/frontend/ProjectPlanner.Client/package-lock.json ./
-RUN npm ci
-COPY src/frontend/ProjectPlanner.Client/Styles ./Styles
-RUN npm run css:build
-
+# API multi-stage. Build context = repository root.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+# Pinned versioning + central package management + dotnet-ef
 COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY .config ./.config
+
+# Source
 COPY src ./src
-COPY --from=css /src/src/frontend/ProjectPlanner.Client/wwwroot/css/app.css /src/src/frontend/ProjectPlanner.Client/wwwroot/css/app.css
 
-WORKDIR /src
-RUN dotnet publish src/frontend/ProjectPlanner.Client/ProjectPlanner.Client.csproj \
-    --configuration Release --output /app/publish
+RUN dotnet restore src/backend/ProjectPlanner.Api/ProjectPlanner.Api.csproj
+RUN dotnet publish src/backend/ProjectPlanner.Api/ProjectPlanner.Api.csproj \
+    --configuration Release --no-restore --output /app/publish
 
-# ---- Static ----
-FROM nginx:1.27-alpine AS runtime
-COPY --from=build /app/publish/wwwroot /usr/share/nginx/html
-EXPOSE 80
+# ---- Runtime ----
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+# Non-root runtime user (image ships `app`; Ubuntu server admin hanya di host)
+COPY --from=build --chown=app:app /app/publish .
+
+ENV ASPNETCORE_URLS=http://+:8080 \
+    DOTNET_EnableDiagnostics=0
+
+EXPOSE 8080
+
+USER app
+ENTRYPOINT ["dotnet", "ProjectPlanner.Api.dll"]
+
 
