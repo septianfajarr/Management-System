@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Migrator one-shot (profile `tools`). dotnet-ef 10.0.15 pinned via .config/dotnet-tools.json.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS migrator
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS migrator
 WORKDIR /src
 
 COPY global.json Directory.Build.props Directory.Packages.props ./
